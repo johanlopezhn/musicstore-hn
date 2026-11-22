@@ -1,0 +1,25 @@
+{
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "musicstore-hn",
+    "storage_bucket": "musicstore-hn.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "android_client_info": { "package_name": "hn.musicstore.app" }
+      },
+      "oauth_client": [
+        { "client_id": "000000000000-placeholder.apps.googleusercontent.com", "client_type": 3 }
+      ],
+      "api_key": [
+        { "current_key": "REEMPLAZA_CON_TU_API_KEY" }
+      ],
+      "services": {
+        "appinvite_service": { "other_platform_oauth_client": [] }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

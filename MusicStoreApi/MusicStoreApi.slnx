@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MusicStore.Api/MusicStore.Api.csproj" />
+    <Project Path="src/MusicStore.Application/MusicStore.Application.csproj" />
+    <Project Path="src/MusicStore.Domain/MusicStore.Domain.csproj" />
+    <Project Path="src/MusicStore.Infrastructure/MusicStore.Infrastructure.csproj" />
+  </Folder>
+</Solution>

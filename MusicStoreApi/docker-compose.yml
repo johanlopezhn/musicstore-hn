@@ -1,0 +1,23 @@
+services:
+  musicstore-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: musicstore-api
+    ports:
+      - "5000:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Data Source=/data/musicstore.db"
+      Storage__Root: "/data/uploads"
+      # CAMBIA esta llave en producción (mínimo 32 caracteres).
+      Jwt__Key: "CAMBIA-ESTA-LLAVE-POR-UNA-SEGURA-DE-AL-MENOS-32-CARACTERES-1234567890"
+      Jwt__Issuer: "MusicStoreHN"
+      Jwt__Audience: "MusicStoreApp"
+      Jwt__AccessMinutes: "30"
+    volumes:
+      - musicstore-data:/data
+    restart: unless-stopped
+
+volumes:
+  musicstore-data:

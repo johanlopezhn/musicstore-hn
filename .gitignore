@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+# Contiene claves del proyecto de Firebase: no subir si el repositorio es público
+app/google-services.json
+bin/
+obj/
+*.log
+~$*
+*.db
+*.db-shm
+*.db-wal

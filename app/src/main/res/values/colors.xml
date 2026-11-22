@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Marca -->
+    <color name="brand">#1F4E79</color>
+    <color name="brand_dark">#0E2842</color>
+    <color name="brand_light">#4C7FB0</color>
+    <color name="brand_container">#D6E4F2</color>
+
+    <!-- Acento cálido -->
+    <color name="accent">#FF7A45</color>
+    <color name="accent_dark">#C24E1F</color>
+    <color name="accent_container">#FFE1D6</color>
+
+    <!-- Neutros -->
+    <color name="white">#FFFFFFFF</color>
+    <color name="white_80">#CCFFFFFF</color>
+    <color name="white_20">#33FFFFFF</color>
+    <color name="ink">#0F2942</color>
+    <color name="ink_soft">#5B6B7B</color>
+</resources>

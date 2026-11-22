@@ -1,0 +1,290 @@
+{
+  "info": {
+    "name": "Music Store HN API",
+    "description": "Coleccion para la demostracion: registros, JWT, roles (200/401/403), grupos, multimedia y feed. Actualiza baseUrl con la URL publica de Azure.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://TU-APP.azurewebsites.net/" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "codigo", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Registro",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Prueba\",\n  \"email\": \"prueba@musicstore.hn\",\n  \"password\": \"Password123\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/auth/register" }
+          }
+        },
+        {
+          "name": "Verificar correo",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"prueba@musicstore.hn\",\n  \"codigo\": \"{{codigo}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/auth/verify-email" }
+          }
+        },
+        {
+          "name": "Reenviar codigo",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"prueba@musicstore.hn\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/auth/resend-verification" }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  var j = pm.response.json();",
+                  "  pm.collectionVariables.set('accessToken', j.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', j.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"demo@musicstore.hn\",\n  \"password\": \"Demo1234\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/auth/login" }
+          }
+        },
+        {
+          "name": "Refresh",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  var j = pm.response.json();",
+                  "  pm.collectionVariables.set('accessToken', j.accessToken);",
+                  "  pm.collectionVariables.set('refreshToken', j.refreshToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/auth/refresh" }
+          }
+        },
+        {
+          "name": "Olvide mi contrasena",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"demo@musicstore.hn\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/auth/forgot-password" }
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"demo@musicstore.hn\",\n  \"codigo\": \"{{codigo}}\",\n  \"nuevaPassword\": \"Nueva12345\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/auth/reset-password" }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/auth/logout" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil",
+      "item": [
+        {
+          "name": "Obtener perfil",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}api/perfil" } }
+        },
+        {
+          "name": "Actualizar perfil",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Demo MusicStore\",\n  \"carrera\": \"Ingeniería en Sistemas\",\n  \"descripcion\": \"Amante de la musica\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/perfil" }
+          }
+        },
+        {
+          "name": "Actualizar foto",
+          "request": {
+            "method": "PUT",
+            "body": { "mode": "formdata", "formdata": [{ "key": "archivo", "type": "file", "src": "avatar.jpg" }] },
+            "url": { "raw": "{{baseUrl}}api/perfil/foto" }
+          }
+        },
+        {
+          "name": "Registrar token FCM",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fcmToken\": \"TOKEN_DEL_DISPOSITIVO\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/perfil/fcm-token" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grupos",
+      "item": [
+        {
+          "name": "Listar grupos",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}api/grupos" } }
+        },
+        {
+          "name": "Crear grupo",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Rock HN\",\n  \"descripcion\": \"Grupo de ejemplo\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/grupos" }
+          }
+        },
+        {
+          "name": "Detalle de grupo",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}api/grupos/1" } }
+        },
+        {
+          "name": "Agregar miembro",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"maria@musicstore.hn\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/grupos/1/miembros" }
+          }
+        },
+        {
+          "name": "Quitar miembro",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}api/grupos/1/miembros/3" } }
+        },
+        {
+          "name": "Eliminar grupo",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}api/grupos/1" } }
+        }
+      ]
+    },
+    {
+      "name": "Multimedia",
+      "item": [
+        {
+          "name": "Subir audio/video",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "archivo", "type": "file", "src": "cancion.mp3" },
+                { "key": "titulo", "value": "Mi cancion", "type": "text" },
+                { "key": "visibilidad", "value": "Privado", "type": "text" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}api/multimedia" }
+          }
+        },
+        {
+          "name": "Cambiar visibilidad (solo autor)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"visibilidad\": \"Grupo\",\n  \"grupoId\": 1\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/multimedia/1/visibilidad" }
+          }
+        },
+        {
+          "name": "Reproducir (stream)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}api/multimedia/1/stream" } }
+        },
+        {
+          "name": "Reportar contenido",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"motivo\": \"Contenido inapropiado\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}api/multimedia/1/reporte" }
+          }
+        },
+        {
+          "name": "Eliminar contenido",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}api/multimedia/1" } }
+        }
+      ]
+    },
+    {
+      "name": "Feed",
+      "item": [
+        {
+          "name": "Feed paginado",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}api/feed?page=1&pageSize=20" } }
+        },
+        {
+          "name": "Feed filtrado por grupo",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}api/feed?grupoId=1&page=1" } }
+        }
+      ]
+    },
+    {
+      "name": "Admin (403 para Usuario)",
+      "item": [
+        {
+          "name": "Resumen (solo Administrador)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}api/admin/resumen" } }
+        },
+        {
+          "name": "Reportes pendientes",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}api/admin/reportes" } }
+        },
+        {
+          "name": "Resolver reporte y eliminar contenido",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}api/admin/reportes/1/resolver" } }
+        },
+        {
+          "name": "Eliminar cualquier contenido (moderación)",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}api/admin/multimedia/1" } }
+        }
+      ]
+    }
+  ]
+}
