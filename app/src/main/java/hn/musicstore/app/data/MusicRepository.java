@@ -2,12 +2,18 @@ package hn.musicstore.app.data;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
+import androidx.exifinterface.media.ExifInterface;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -130,12 +136,57 @@ public class MusicRepository {
     }
 
     public LiveData<Resource<Models.UsuarioDto>> cambiarFoto(Context context, Uri uri) {
+        return call(api.cambiarFoto(compressedPhoto(context, uri)));
+    }
+
+    private MultipartBody.Part compressedPhoto(Context context, Uri uri) {
         ContentResolver cr = context.getContentResolver();
         FileUtil.FileInfo info = FileUtil.resolve(cr, uri);
-        String mime = info.mime != null ? info.mime : "image/jpeg";
-        MultipartBody.Part part = MultipartBody.Part.createFormData(
-                "archivo", info.name, new UriRequestBody(cr, uri, mime, info.size));
-        return call(api.cambiarFoto(part));
+        try (InputStream in = cr.openInputStream(uri)) {
+            Bitmap bitmap = BitmapFactory.decodeStream(in);
+            if (bitmap == null) throw new IllegalArgumentException("Imagen no válida");
+            bitmap = scale(rotate(bitmap, rotation(cr, uri)), 1024);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out);
+            RequestBody body = RequestBody.create(out.toByteArray(), MediaType.parse("image/jpeg"));
+            return MultipartBody.Part.createFormData("archivo", "perfil.jpg", body);
+        } catch (Exception e) {
+            String mime = info.mime != null ? info.mime : "image/jpeg";
+            return MultipartBody.Part.createFormData(
+                    "archivo", info.name, new UriRequestBody(cr, uri, mime, info.size));
+        }
+    }
+
+    private int rotation(ContentResolver cr, Uri uri) {
+        try (InputStream in = cr.openInputStream(uri)) {
+            ExifInterface exif = new ExifInterface(in);
+            switch (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                case ExifInterface.ORIENTATION_ROTATE_90: return 90;
+                case ExifInterface.ORIENTATION_ROTATE_180: return 180;
+                case ExifInterface.ORIENTATION_ROTATE_270: return 270;
+                default: return 0;
+            }
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private Bitmap rotate(Bitmap bitmap, int degrees) {
+        if (degrees == 0) return bitmap;
+        Matrix matrix = new Matrix();
+        matrix.postRotate(degrees);
+        Bitmap result = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+        bitmap.recycle();
+        return result;
+    }
+
+    private Bitmap scale(Bitmap bitmap, int max) {
+        float ratio = Math.min(1f, (float) max / Math.max(bitmap.getWidth(), bitmap.getHeight()));
+        if (ratio >= 1f) return bitmap;
+        Bitmap result = Bitmap.createScaledBitmap(bitmap,
+                Math.round(bitmap.getWidth() * ratio), Math.round(bitmap.getHeight() * ratio), true);
+        bitmap.recycle();
+        return result;
     }
 
     /** Envía el token FCM al servidor (se ignora el resultado). */
@@ -176,18 +227,36 @@ public class MusicRepository {
     }
 
     // ---------- Multimedia ----------
-    public LiveData<Resource<Models.PagedResult<Models.MultimediaDto>>> feed(int page, int pageSize) {
-        return call(api.feed(page, pageSize));
+    public LiveData<Resource<Models.PagedResult<Models.MultimediaDto>>> feed(
+            int page, int pageSize, String genero, String etiqueta, String desde) {
+        return call(api.feed(page, pageSize, emptyToNull(genero), emptyToNull(etiqueta), emptyToNull(desde)));
     }
 
     /** Sube un MP3/MP4. visibilidad: "Privado" o "Grupo" (con grupoId). */
     public LiveData<Resource<Models.MultimediaDto>> subir(Context context, Uri uri, String fileName, String mime,
-                                                           long size, String titulo, String visibilidad, Integer grupoId) {
+                                                            long size, String titulo, String visibilidad, Integer grupoId,
+                                                            String genero, String etiquetas, Uri miniatura,
+                                                            Double latitud, Double longitud) {
         ContentResolver cr = context.getContentResolver();
         MultipartBody.Part part = MultipartBody.Part.createFormData(
                 "archivo", fileName, new UriRequestBody(cr, uri, mime, size));
         RequestBody grupo = grupoId == null ? null : text(String.valueOf(grupoId));
-        return call(api.subir(part, text(titulo), text(visibilidad), grupo));
+        MultipartBody.Part thumbPart = null;
+        if (miniatura != null) {
+            FileUtil.FileInfo thumb = FileUtil.resolve(cr, miniatura);
+            thumbPart = MultipartBody.Part.createFormData(
+                    "miniatura", "miniatura.jpg", new UriRequestBody(cr, miniatura, "image/jpeg", thumb.size));
+        }
+        return call(api.subir(part, text(titulo), text(visibilidad), grupo,
+                genero == null || genero.isEmpty() ? null : text(genero),
+                etiquetas == null || etiquetas.isEmpty() ? null : text(etiquetas),
+                thumbPart,
+                latitud == null ? null : text(String.valueOf(latitud)),
+                longitud == null ? null : text(String.valueOf(longitud))));
+    }
+
+    private static String emptyToNull(String value) {
+        return value == null || value.trim().isEmpty() ? null : value.trim();
     }
 
     public LiveData<Resource<Models.MessageResponse>> eliminarMultimedia(int id) {

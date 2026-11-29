@@ -38,6 +38,11 @@ public final class Models {
         public int autorId;
         public String autorNombre;
         public String fechaSubida;
+        public String genero;
+        public String etiquetas;
+        public boolean tieneMiniatura;
+        public Double latitud;
+        public Double longitud;
     }
 
     public static class PagedResult<T> {

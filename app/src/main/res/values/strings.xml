@@ -48,5 +48,39 @@
     <string name="mic_denied">Activa el permiso del micrófono en Ajustes para grabar audio.</string>
     <string name="notifications_denied">Sin notificaciones no verás los avisos de tus grupos. Puedes activarlas en Ajustes.</string>
     <string name="session_expired">Tu sesión venció. Inicia sesión de nuevo.</string>
+    <string name="session_network_error">No se pudo conectar con el servidor. Inicia sesión de nuevo.</string>
     <string name="channel_name">Contenido de tus grupos</string>
+    <string name="filter_genre">Género</string>
+    <string name="filter_tag">Etiqueta</string>
+    <string name="filter_date">Fecha</string>
+    <string name="filter_apply">Filtrar</string>
+    <string name="filter_clear">Limpiar</string>
+    <string name="genre_all">Todos</string>
+    <string name="date_all">Cualquier fecha</string>
+    <string name="date_today">Hoy</string>
+    <string name="date_week">7 días</string>
+    <string name="date_month">30 días</string>
+    <string name="field_genre">Género (opcional)</string>
+    <string name="field_tags">Etiquetas (separadas por coma)</string>
+    <string name="add_location">Agregar ubicación (opcional)</string>
+    <string name="camera">Tomar foto</string>
+    <string name="gallery">Elegir de la galería</string>
+    <string name="location_denied">Activa el permiso de ubicación en Ajustes.</string>
+    <string name="location_unavailable">No se pudo obtener la ubicación</string>
+
+    <string-array name="genre_options">
+        <item>@string/genre_all</item>
+        <item>Rock</item>
+        <item>Pop</item>
+        <item>Jazz</item>
+        <item>Clásica</item>
+        <item>Electrónica</item>
+        <item>Otro</item>
+    </string-array>
+    <string-array name="date_options">
+        <item>@string/date_all</item>
+        <item>@string/date_today</item>
+        <item>@string/date_week</item>
+        <item>@string/date_month</item>
+    </string-array>
 </resources>

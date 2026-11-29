@@ -1,0 +1,144 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Despliegue manual de MusicStoreHN API en Azure App Service</title>
+<style>
+@page { size: A4; margin: 16mm; }
+body { font-family: Calibri, Arial, sans-serif; font-size: 10.5pt; color: #222; line-height: 1.35; }
+h1 { font-size: 20pt; color: #1f4e79; margin: 0 0 4pt 0; }
+.subtitle { font-size: 10pt; color: #555; margin: 0 0 12pt 0; }
+h2 { font-size: 13pt; color: #1f4e79; margin: 16pt 0 6pt 0; border-bottom: 1px solid #1f4e79; padding-bottom: 2pt; }
+h3 { font-size: 11pt; color: #333; margin: 10pt 0 4pt 0; }
+p, li { margin: 4pt 0; }
+ol, ul { margin: 4pt 0 4pt 18pt; }
+code, pre, .key { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+pre { background: #f3f3f3; border: 1px solid #d5d5d5; border-left: 4px solid #1f4e79; padding: 7pt 9pt; white-space: pre-wrap; margin: 6pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0; font-size: 9pt; }
+th, td { border: 1px solid #b8b8b8; padding: 4pt 6pt; vertical-align: top; }
+th { background: #dbe9f4; text-align: left; }
+.note { background: #fff7d6; border-left: 4px solid #e0a800; padding: 6pt 9pt; margin: 8pt 0; }
+.done { background: #e7f4e4; border-left: 4px solid #3a923a; padding: 6pt 9pt; margin: 8pt 0; }
+.small { font-size: 9pt; color: #555; }
+</style>
+</head>
+<body>
+
+<h1>Despliegue manual de MusicStoreHN API en Azure App Service</h1>
+<p class="subtitle">API real de ASP.NET Core 10 (NO el mock-api) · Cliente Android Music Store HN · Preparado para HTTPS</p>
+
+<h2>1. Requisitos previos</h2>
+<ul>
+  <li>Cuenta de Azure con una suscripción activa y permisos para crear recursos.</li>
+  <li>Un nombre de app globalmente único, en minúsculas, de 3 a 40 caracteres: <code>musicstore-hn-TU-SUFIJO</code>.</li>
+  <li>Servidor SMTP (host, puerto, usuario, contraseña y correo de origen). Sin <code>Email__Host</code> la API no arranca en Production.</li>
+  <li>.NET SDK 10 instalado (en esta PC ya está: <code>dotnet 10.0.401</code>).</li>
+  <li>Opcional: Azure CLI para desplegar por comando en vez de usar el portal.</li>
+</ul>
+
+<h2>2. Crear el App Service en el portal</h2>
+<ol>
+  <li>En <code>portal.azure.com</code>, crear un <strong>Resource group</strong>: <code>rg-musicstore-hn</code>, región <code>East US 2</code> (o la más cercana).</li>
+  <li>Crear un <strong>App Service</strong>:
+    <ul>
+      <li>Name: <code>musicstore-hn-TU-SUFIJO</code>.</li>
+      <li>Publish: <code>Code</code>.</li>
+      <li>Runtime stack: <code>.NET 10</code>.</li>
+      <li>Operating System: <code>Linux</code>.</li>
+      <li>App Service Plan: <code>B1</code> (recomendado, soporta Always On) o <code>F1</code> (gratis, con arranque en frío).</li>
+    </ul>
+  </li>
+  <li>Esperar a que se cree el recurso y entrar en él.</li>
+</ol>
+
+<h2>3. Configuration → Application settings</h2>
+<p>Agregar o verificar cada entrada (New/Add application setting):</p>
+<table>
+  <tr><th>Key</th><th>Value</th></tr>
+  <tr><td class="key">ASPNETCORE_ENVIRONMENT</td><td>Production</td></tr>
+  <tr><td class="key">ASPNETCORE_URLS</td><td>http://0.0.0.0:8080</td></tr>
+  <tr><td class="key">WEBSITES_PORT</td><td>8080</td></tr>
+  <tr><td class="key">WEBSITES_ENABLE_APP_SERVICE_STORAGE</td><td>true</td></tr>
+  <tr><td class="key">SCM_DO_BUILD_DURING_DEPLOYMENT</td><td>false</td></tr>
+  <tr><td class="key">ConnectionStrings__Default</td><td>Data Source=/home/musicstore.db</td></tr>
+  <tr><td class="key">Storage__Root</td><td>/home/uploads</td></tr>
+  <tr><td class="key">Jwt__Key</td><td>CLAVE_ALEATORIA_DE_32_CARACTERES_O_MAS</td></tr>
+  <tr><td class="key">Jwt__Issuer</td><td>MusicStoreHN</td></tr>
+  <tr><td class="key">Jwt__Audience</td><td>MusicStoreApp</td></tr>
+  <tr><td class="key">Jwt__AccessMinutes</td><td>30</td></tr>
+  <tr><td class="key">Email__Host</td><td>smtp.tu-proveedor.com</td></tr>
+  <tr><td class="key">Email__Port</td><td>587</td></tr>
+  <tr><td class="key">Email__EnableSsl</td><td>true</td></tr>
+  <tr><td class="key">Email__User</td><td>USUARIO_SMTP</td></tr>
+  <tr><td class="key">Email__Password</td><td>CLAVE_SMTP</td></tr>
+  <tr><td class="key">Email__From</td><td>musicstore@tu-dominio.com</td></tr>
+  <tr><td class="key">Email__DisplayName</td><td>Music Store HN</td></tr>
+  <tr><td class="key">Firebase__CredentialsJson</td><td>(opcional) JSON de la cuenta de servicio para push</td></tr>
+</table>
+<p class="small">La base SQLite y los archivos subidos quedan en <code>/home</code>, que es persistente en App Service. No cambies esas rutas.</p>
+<p>Generar la llave JWT en PowerShell:</p>
+<pre>[Convert]::ToBase64String([byte[]](1..64 | ForEach-Object { Get-Random -Maximum 256 }))</pre>
+<div class="note"><strong>Importante:</strong> usa una llave JWT distinta y larga. Si la cambias después, los tokens ya emitidos dejan de ser válidos y hay que iniciar sesión de nuevo.</div>
+
+<h2>4. Configuration → General settings</h2>
+<ul>
+  <li><strong>Startup Command:</strong> <code>dotnet MusicStore.Api.dll</code></li>
+  <li><strong>HTTPS Only:</strong> On</li>
+  <li><strong>Minimum TLS version:</strong> 1.2</li>
+  <li><strong>FTP state:</strong> Disabled</li>
+  <li><strong>Always On:</strong> On (solo con plan B1 o superior)</li>
+</ul>
+
+<h2>5. Publicar desde la PC</h2>
+<p>Ejecutar en la carpeta raíz del proyecto (<code>musicstore-hn</code>):</p>
+<pre>dotnet publish MusicStoreApi\src\MusicStore.Api\MusicStore.Api.csproj -c Release -o publish -p:UseAppHost=false
+Compress-Archive -Path publish\* -DestinationPath musicstore.zip -Force</pre>
+<p>Luego, en el portal: <strong>Deployment Center → Zip Deploy</strong> (o arrastrar el ZIP en la opción de despliegue). También se puede publicar desde Visual Studio con un Publish Profile o desde la extensión de Azure en VS Code.</p>
+<p>Si más adelante instalas Azure CLI, el comando equivalente es:</p>
+<pre>az webapp deploy --name musicstore-hn-TU-SUFIJO --resource-group rg-musicstore-hn --src-path musicstore.zip --type zip --clean true</pre>
+<div class="note">Comprime el <strong>contenido</strong> de la carpeta <code>publish</code>, no la carpeta <code>publish</code> misma. El ZIP debe tener <code>MusicStore.Api.dll</code> en la raíz.</div>
+
+<h2>6. Verificación</h2>
+<ol>
+  <li>Abrir <code>https://musicstore-hn-TU-SUFIJO.azurewebsites.net/health</code> → debe responder 200.</li>
+  <li>Abrir <code>https://musicstore-hn-TU-SUFIJO.azurewebsites.net/swagger</code> → lista de endpoints.</li>
+  <li>Si falla: <strong>Log stream</strong> en el portal, o <code>az webapp log tail --name musicstore-hn-TU-SUFIJO --resource-group rg-musicstore-hn</code>.</li>
+</ol>
+<p>Usuarios de prueba del seed:</p>
+<table>
+  <tr><th>Correo</th><th>Contraseña</th><th>Rol</th></tr>
+  <tr><td>demo@musicstore.hn</td><td>Demo1234</td><td>Usuario</td></tr>
+  <tr><td>maria@musicstore.hn</td><td>Maria1234</td><td>Usuario</td></tr>
+  <tr><td>admin@musicstore.hn</td><td>Admin1234</td><td>Administrador</td></tr>
+</table>
+
+<h2>7. Conectar la app Android y Postman</h2>
+<ol>
+  <li>En <code>gradle.properties</code> cambiar la línea por:
+    <pre>musicstoreBaseUrl=https://musicstore-hn-TU-SUFIJO.azurewebsites.net/</pre>
+  </li>
+  <li>En Postman, cambiar la variable <code>baseUrl</code> a esa misma URL (terminada en <code>/</code>).</li>
+  <li>Hacer <strong>Sync/Rebuild</strong> en Android Studio para regenerar <code>BuildConfig.BASE_URL</code>.</li>
+</ol>
+<div class="done"><strong>Listo.</strong> Como es HTTPS, no hay que tocar <code>network_security_config.xml</code> (el HTTP se sigue permitiendo solo para pruebas locales).</div>
+
+<h2>8. Solución rápida de problemas</h2>
+<ul>
+  <li><strong>HTTP 500 al iniciar:</strong> revisa los App Settings, sobre todo <code>Email__Host</code> y <code>Jwt__Key</code>.</li>
+  <li><strong>404 en /health:</strong> revisa el Startup Command y que el ZIP tenga los DLL en la raíz.</li>
+  <li><strong>La app dice “No se pudo conectar”:</strong> verifica la URL en <code>gradle.properties</code>, que termine en <code>/</code> y que hayas recompilado.</li>
+  <li><strong>401 o sesión rara:</strong> cambiaste la llave JWT; cierra sesión y vuelve a entrar.</li>
+  <li><strong>Plan F1 lento la primera vez:</strong> es el arranque en frío; usa B1 si quieres respuesta inmediata.</li>
+</ul>
+
+<h2>9. Checklist final</h2>
+<ul>
+  <li>App Service creado con .NET 10 en Linux.</li>
+  <li>App Settings cargados (JWT + SMTP + rutas /home).</li>
+  <li>Startup Command y HTTPS Only configurados.</li>
+  <li>ZIP publicado y <code>/health</code> responde 200.</li>
+  <li><code>gradle.properties</code> y Postman apuntando a la URL HTTPS.</li>
+</ul>
+
+</body>
+</html>

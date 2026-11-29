@@ -25,7 +25,12 @@ public static class Mappings
         GrupoId = multimedia.GrupoId,
         AutorId = multimedia.AutorId,
         AutorNombre = multimedia.Autor?.Nombre ?? string.Empty,
-        FechaSubida = multimedia.FechaSubida.ToString("o")
+        FechaSubida = multimedia.FechaSubida.ToString("o"),
+        Genero = multimedia.Genero,
+        Etiquetas = multimedia.Etiquetas,
+        TieneMiniatura = !string.IsNullOrWhiteSpace(multimedia.ThumbnailFileName),
+        Latitud = multimedia.Latitud,
+        Longitud = multimedia.Longitud
     };
 
     public static ReporteDto ToDto(this Reporte reporte) => new()

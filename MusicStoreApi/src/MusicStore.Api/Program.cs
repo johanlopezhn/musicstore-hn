@@ -92,6 +92,23 @@ using (var scope = app.Services.CreateScope())
     if (existeColumnaCarrera == 0)
         await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Usuarios\" ADD COLUMN \"Carrera\" TEXT NULL");
 
+    var columnasMultimedia = (await db.Database
+        .SqlQueryRaw<string>("SELECT name FROM pragma_table_info('Multimedia')")
+        .ToListAsync())
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    foreach (var (columna, tipo) in new[]
+    {
+        ("Genero", "TEXT"), ("Etiquetas", "TEXT"), ("ThumbnailFileName", "TEXT"),
+        ("Latitud", "REAL"), ("Longitud", "REAL")
+    })
+    {
+        if (!columnasMultimedia.Contains(columna))
+        {
+            var sql = "ALTER TABLE \"Multimedia\" ADD COLUMN \"" + columna + "\" " + tipo + " NULL";
+            await db.Database.ExecuteSqlRawAsync(sql);
+        }
+    }
+
     var existeTablaReportes = await db.Database
         .SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sqlite_master WHERE type = 'table' AND name = 'Reportes'")
         .FirstAsync();

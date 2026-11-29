@@ -2,6 +2,11 @@ package hn.musicstore.app.ui;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.location.Location;
+import android.location.LocationManager;
+import android.media.MediaMetadataRetriever;
 import android.media.MediaRecorder;
 import android.net.Uri;
 import android.provider.Settings;
@@ -16,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +53,11 @@ public class UploadActivity extends AppCompatActivity {
     private boolean recording;
     private boolean micRequested;
 
+    private Uri thumbnailUri;
+    private Double latitud;
+    private Double longitud;
+    private boolean usarUbicacion;
+
     private final ActivityResultLauncher<String[]> pickFile = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri != null) setSelected(uri);
@@ -60,6 +71,17 @@ public class UploadActivity extends AppCompatActivity {
                     openAppSettings();
                 } else {
                     Ui.toast(this, "Sin permiso del micrófono no se puede grabar");
+                }
+            });
+
+    private final ActivityResultLauncher<String> locationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    leerUbicacion();
+                } else {
+                    Ui.toast(this, getString(R.string.location_denied));
+                    usarUbicacion = false;
+                    b.cbUbicacion.setChecked(false);
                 }
             });
 
@@ -79,6 +101,21 @@ public class UploadActivity extends AppCompatActivity {
             boolean shareWithGroup = id == R.id.rbGrupo;
             b.spGrupo.setVisibility(shareWithGroup ? View.VISIBLE : View.GONE);
             if (shareWithGroup && !gruposLoaded) loadGroups();
+        });
+
+        b.cbUbicacion.setOnCheckedChangeListener((button, checked) -> {
+            usarUbicacion = checked;
+            if (!checked) {
+                latitud = null;
+                longitud = null;
+                return;
+            }
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED) {
+                leerUbicacion();
+            } else {
+                locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+            }
         });
     }
 
@@ -115,6 +152,67 @@ public class UploadActivity extends AppCompatActivity {
 
         String size = info.size > 0 ? String.format(Locale.US, " (%.1f MB)", info.size / 1048576.0) : "";
         b.tvArchivo.setText(name + size);
+
+        thumbnailUri = null;
+        if ("video/mp4".equals(selectedMime)) {
+            thumbnailUri = generarMiniatura(uri);
+        }
+    }
+
+    private Uri generarMiniatura(Uri uri) {
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(this, uri);
+            Bitmap bitmap = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (bitmap == null) return null;
+            bitmap = escalar(bitmap, 480);
+            File archivo = new File(getCacheDir(), "miniature_" + System.currentTimeMillis() + ".jpg");
+            try (FileOutputStream out = new FileOutputStream(archivo)) {
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out);
+            }
+            return Uri.fromFile(archivo);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            try {
+                retriever.release();
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private Bitmap escalar(Bitmap bitmap, int max) {
+        float ratio = Math.min(1f, (float) max / Math.max(bitmap.getWidth(), bitmap.getHeight()));
+        if (ratio >= 1f) return bitmap;
+        Bitmap result = Bitmap.createScaledBitmap(bitmap,
+                Math.round(bitmap.getWidth() * ratio), Math.round(bitmap.getHeight() * ratio), true);
+        bitmap.recycle();
+        return result;
+    }
+
+    private void leerUbicacion() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) return;
+        LocationManager manager = (LocationManager) getSystemService(LOCATION_SERVICE);
+        Location location = null;
+        try {
+            if (manager != null) {
+                location = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+                if (location == null) location = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            }
+        } catch (SecurityException ignored) {
+            location = null;
+        }
+        if (location == null) {
+            Ui.toast(this, getString(R.string.location_unavailable));
+            usarUbicacion = false;
+            latitud = null;
+            longitud = null;
+            b.cbUbicacion.setChecked(false);
+            return;
+        }
+        latitud = location.getLatitude();
+        longitud = location.getLongitude();
     }
 
     // ---------- Grabación ----------
@@ -147,6 +245,8 @@ public class UploadActivity extends AppCompatActivity {
             recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
             recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+            recorder.setAudioEncodingBitRate(128000);
+            recorder.setAudioSamplingRate(44100);
             recorder.setOutputFile(recordingFile.getAbsolutePath());
             recorder.prepare();
             recorder.start();
@@ -207,8 +307,17 @@ public class UploadActivity extends AppCompatActivity {
             grupoId = grupos.get(pos).id;
         }
 
+        if (usarUbicacion && latitud == null) {
+            Ui.toast(this, getString(R.string.location_unavailable));
+            return;
+        }
+
+        String genero = b.etGenero.getText().toString().trim();
+        String etiquetas = b.etEtiquetas.getText().toString().trim();
         setLoading(true);
-        vm.subir(selectedUri, selectedName, selectedMime, selectedSize, titulo, visibilidad, grupoId)
+        vm.subir(selectedUri, selectedName, selectedMime, selectedSize, titulo, visibilidad, grupoId,
+                genero, etiquetas, thumbnailUri,
+                usarUbicacion ? latitud : null, usarUbicacion ? longitud : null)
                 .observe(this, res -> {
                     if (res.status == Resource.Status.LOADING) return;
                     setLoading(false);

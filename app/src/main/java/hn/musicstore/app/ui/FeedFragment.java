@@ -13,6 +13,8 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.time.LocalDate;
+
 import hn.musicstore.app.databinding.FragmentFeedBinding;
 import hn.musicstore.app.viewmodel.FeedViewModel;
 
@@ -61,6 +63,13 @@ public class FeedFragment extends Fragment {
 
         b.swipe.setOnRefreshListener(vm::refresh);
         b.btnRetry.setOnClickListener(v -> vm.refresh());
+        b.btnFiltrar.setOnClickListener(v -> aplicarFiltros(vm));
+        b.btnLimpiar.setOnClickListener(v -> {
+            b.spGenero.setSelection(0);
+            b.spFecha.setSelection(0);
+            b.etFiltroEtiqueta.setText("");
+            vm.aplicarFiltros(null, null, null);
+        });
 
         vm.getItems().observe(getViewLifecycleOwner(), list -> {
             adapter.submit(list);
@@ -77,12 +86,28 @@ public class FeedFragment extends Fragment {
         });
     }
 
+    private void aplicarFiltros(FeedViewModel vm) {
+        String genero = b.spGenero.getSelectedItemPosition() == 0
+                ? null : b.spGenero.getSelectedItem().toString();
+        String etiqueta = b.etFiltroEtiqueta.getText().toString().trim();
+        vm.aplicarFiltros(genero, etiqueta, desde(b.spFecha.getSelectedItemPosition()));
+    }
+
+    private String desde(int position) {
+        LocalDate hoy = LocalDate.now();
+        if (position == 1) return hoy.toString();
+        if (position == 2) return hoy.minusDays(7).toString();
+        if (position == 3) return hoy.minusDays(30).toString();
+        return null;
+    }
+
     private void updateState() {
         if (b == null) return;
         b.swipe.setRefreshing(loading);
         boolean failed = errorMsg != null;
         b.llMessage.setVisibility(!loading && (failed || feedEmpty) ? View.VISIBLE : View.GONE);
         b.tvEmpty.setVisibility(failed ? View.GONE : View.VISIBLE);
+        if (failed) b.tvError.setText(errorMsg);
         b.tvError.setVisibility(failed ? View.VISIBLE : View.GONE);
         b.btnRetry.setVisibility(failed ? View.VISIBLE : View.GONE);
     }

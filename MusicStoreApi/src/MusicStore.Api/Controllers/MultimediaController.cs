@@ -27,6 +27,11 @@ public class MultimediaController : ApiControllerBase
         [FromForm] string? titulo,
         [FromForm] string? visibilidad,
         [FromForm] int? grupoId,
+        [FromForm] string? genero,
+        [FromForm] string? etiquetas,
+        [FromForm] IFormFile? miniatura,
+        [FromForm] double? latitud,
+        [FromForm] double? longitud,
         CancellationToken cancellationToken)
     {
         if (archivo is null || archivo.Length == 0)
@@ -35,7 +40,11 @@ public class MultimediaController : ApiControllerBase
         if (archivo.Length > MaxUploadBytes)
             throw AppException.TooLarge("El archivo supera el límite de 200 MB");
 
+        if (miniatura is not null && miniatura.Length > 2L * 1024 * 1024)
+            throw AppException.TooLarge("La miniatura supera el límite de 2 MB");
+
         await using var stream = archivo.OpenReadStream();
+        await using var thumbnailStream = miniatura?.OpenReadStream();
         return await _multimedia.UploadAsync(
             CurrentUserId,
             stream,
@@ -44,7 +53,13 @@ public class MultimediaController : ApiControllerBase
             titulo,
             visibilidad,
             grupoId,
-            cancellationToken);
+            cancellationToken,
+            genero,
+            etiquetas,
+            thumbnailStream,
+            miniatura?.FileName,
+            latitud,
+            longitud);
     }
 
     [HttpPatch("{id:int}/visibilidad")]
@@ -67,5 +82,12 @@ public class MultimediaController : ApiControllerBase
     {
         var (path, mime) = await _multimedia.GetStreamAsync(id, CurrentUserId, cancellationToken);
         return PhysicalFile(path, mime, enableRangeProcessing: true);
+    }
+
+    [HttpGet("{id:int}/miniatura")]
+    public async Task<IActionResult> Miniatura(int id, CancellationToken cancellationToken)
+    {
+        var path = await _multimedia.GetThumbnailPathAsync(id, CurrentUserId, cancellationToken);
+        return PhysicalFile(path, "image/jpeg");
     }
 }

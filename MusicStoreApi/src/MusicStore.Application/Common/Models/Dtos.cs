@@ -42,6 +42,11 @@ public sealed class MultimediaDto
     public int AutorId { get; set; }
     public string AutorNombre { get; set; } = string.Empty;
     public string FechaSubida { get; set; } = string.Empty;
+    public string? Genero { get; set; }
+    public string? Etiquetas { get; set; }
+    public bool TieneMiniatura { get; set; }
+    public double? Latitud { get; set; }
+    public double? Longitud { get; set; }
 }
 
 public sealed class PagedResult<T>

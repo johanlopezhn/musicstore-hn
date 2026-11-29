@@ -11,6 +11,12 @@ import java.security.GeneralSecurityException;
 
 /** Guarda la sesión (tokens y datos básicos) cifrada con EncryptedSharedPreferences. */
 public class SessionManager {
+    public enum ExpireReason { EXPIRED, NETWORK }
+
+    public interface SessionExpiredListener {
+        void onExpired(ExpireReason reason);
+    }
+
     private static final String K_ACCESS = "access";
     private static final String K_REFRESH = "refresh";
     private static final String K_ID = "user_id";
@@ -18,7 +24,8 @@ public class SessionManager {
     private static final String K_ROLE = "user_role";
 
     private final SharedPreferences prefs;
-    private volatile Runnable onSessionExpired;
+    private volatile SessionExpiredListener onSessionExpired;
+    private boolean sessionExpiredNotified;
 
     public SessionManager(Context context) {
         try {
@@ -35,6 +42,7 @@ public class SessionManager {
     }
 
     public synchronized void saveAuth(Models.AuthResponse auth) {
+        sessionExpiredNotified = false;
         SharedPreferences.Editor ed = prefs.edit()
                 .putString(K_ACCESS, auth.accessToken)
                 .putString(K_REFRESH, auth.refreshToken);
@@ -66,14 +74,20 @@ public class SessionManager {
         prefs.edit().clear().apply();
     }
 
-    public void setOnSessionExpired(Runnable listener) {
+    public void setOnSessionExpired(SessionExpiredListener listener) {
         this.onSessionExpired = listener;
     }
 
     /** Se llama cuando el refresh token ya no sirve: la app vuelve a la pantalla de login. */
     public void notifyExpired() {
+        notifyExpired(ExpireReason.EXPIRED);
+    }
+
+    public synchronized void notifyExpired(ExpireReason reason) {
+        if (sessionExpiredNotified) return;
+        sessionExpiredNotified = true;
         clear();
-        Runnable r = onSessionExpired;
-        if (r != null) r.run();
+        SessionExpiredListener r = onSessionExpired;
+        if (r != null) r.onExpired(reason);
     }
 }

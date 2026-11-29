@@ -214,7 +214,8 @@ public class RepositoryMockTests
 
         Assert.Equal(403, ex.StatusCode);
         multimedia.Verify(x => x.ListForFeedAsync(
-            It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+            It.IsAny<int>(), It.IsAny<int?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>(),
+            It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>()), Times.Never);
     }
 
     [Fact]
@@ -222,8 +223,10 @@ public class RepositoryMockTests
     {
         var (uow, _, grupos, multimedia, _, _) = CrearUow();
         grupos.Setup(x => x.IsMemberOrOwnerAsync(10, 1, It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        multimedia.Setup(x => x.CountForFeedAsync(1, 10, It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        multimedia.Setup(x => x.ListForFeedAsync(1, 10, 1, 20, It.IsAny<CancellationToken>()))
+        multimedia.Setup(x => x.CountForFeedAsync(1, 10, It.IsAny<CancellationToken>(),
+            It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>())).ReturnsAsync(1);
+        multimedia.Setup(x => x.ListForFeedAsync(1, 10, 1, 20, It.IsAny<CancellationToken>(),
+            It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>()))
             .ReturnsAsync(new List<Multimedia>
             {
                 new() { Id = 3, Titulo = "Compartida", Autor = new Usuario { Nombre = "Autor" } }

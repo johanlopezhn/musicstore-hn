@@ -79,7 +79,11 @@ public class AppDbContext : DbContext
             entity.Property(x => x.Visibilidad).HasMaxLength(20).IsRequired();
             entity.Property(x => x.Mime).HasMaxLength(120).IsRequired();
             entity.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Genero).HasMaxLength(60);
+            entity.Property(x => x.Etiquetas).HasMaxLength(300);
+            entity.Property(x => x.ThumbnailFileName).HasMaxLength(200);
             entity.HasIndex(x => x.FechaSubida);
+            entity.HasIndex(x => x.Genero);
         });
 
         modelBuilder.Entity<RefreshToken>(entity =>

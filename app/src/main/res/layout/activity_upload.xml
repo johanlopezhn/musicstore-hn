@@ -75,6 +75,21 @@
                         android:maxLength="120" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="@string/field_genre">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etGenero"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords"
+                        android:maxLength="50" />
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnElegir"
                     android:layout_width="match_parent"
@@ -104,6 +119,21 @@
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="@string/field_tags">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etEtiquetas"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text"
+                        android:maxLength="200" />
+                </com.google.android.material.textfield.TextInputLayout>
+
                 <RadioGroup
                     android:id="@+id/rgVisibilidad"
                     android:layout_width="match_parent"
@@ -130,6 +160,13 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:visibility="gone" />
+
+                <CheckBox
+                    android:id="@+id/cbUbicacion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/add_location" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSubir"

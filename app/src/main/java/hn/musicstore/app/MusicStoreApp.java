@@ -10,6 +10,7 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import hn.musicstore.app.data.ServiceLocator;
+import hn.musicstore.app.data.SessionManager;
 import hn.musicstore.app.ui.LoginActivity;
 
 public class MusicStoreApp extends Application {
@@ -21,10 +22,13 @@ public class MusicStoreApp extends Application {
         ServiceLocator.init(this);
         createNotificationChannel();
 
-        // Si el refresh token venció, se vuelve a la pantalla de login
-        ServiceLocator.session().setOnSessionExpired(() ->
+        // Si no se puede renovar el token, se vuelve a la pantalla de login
+        ServiceLocator.session().setOnSessionExpired(reason ->
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    Toast.makeText(this, R.string.session_expired, Toast.LENGTH_LONG).show();
+                    int mensaje = reason == SessionManager.ExpireReason.NETWORK
+                            ? R.string.session_network_error
+                            : R.string.session_expired;
+                    Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show();
                     Intent intent = new Intent(this, LoginActivity.class);
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);

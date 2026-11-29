@@ -40,8 +40,13 @@ public class TokenAuthenticator implements Authenticator {
         String refresh = session.getRefreshToken();
         if (refresh == null) return null;
 
-        retrofit2.Response<Models.AuthResponse> r =
-                refreshApi.refresh(new Models.RefreshRequest(refresh)).execute();
+        retrofit2.Response<Models.AuthResponse> r;
+        try {
+            r = refreshApi.refresh(new Models.RefreshRequest(refresh)).execute();
+        } catch (IOException e) {
+            session.notifyExpired(SessionManager.ExpireReason.NETWORK);
+            return null;
+        }
 
         if (r.isSuccessful() && r.body() != null) {
             session.saveAuth(r.body());
@@ -50,7 +55,7 @@ public class TokenAuthenticator implements Authenticator {
                     .build();
         }
         if (r.code() == 401 || r.code() == 403) {
-            session.notifyExpired();   // el refresh token venció o fue revocado
+            session.notifyExpired(SessionManager.ExpireReason.EXPIRED);   // venció o fue revocado
         }
         return null;
     }

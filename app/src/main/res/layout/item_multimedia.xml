@@ -52,16 +52,24 @@
         </LinearLayout>
 
         <FrameLayout
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginStart="10dp"
-            android:background="@drawable/bg_icon_circle">
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="10dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivThumb"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_audio"
+                app:shapeAppearanceOverlay="@style/Circular" />
 
             <ImageView
                 android:id="@+id/ivTipo"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="bottom|end"
+                android:background="@drawable/bg_icon_circle"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_audio" />
         </FrameLayout>

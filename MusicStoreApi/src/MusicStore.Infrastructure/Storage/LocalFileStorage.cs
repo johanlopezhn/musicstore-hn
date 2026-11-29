@@ -28,6 +28,14 @@ public class LocalFileStorage : IFileStorage
         return fileName;
     }
 
+    public async Task<string> SaveThumbnailAsync(Stream content, string originalFileName, CancellationToken cancellationToken = default)
+    {
+        var extension = NormalizeExtension(originalFileName, ".jpg");
+        var fileName = $"thumb-{Guid.NewGuid():N}{extension}";
+        await WriteAsync(fileName, content, cancellationToken);
+        return fileName;
+    }
+
     public string GetPath(string fileName) => Path.Combine(_root, Path.GetFileName(fileName));
 
     public bool Exists(string fileName) => File.Exists(GetPath(fileName));

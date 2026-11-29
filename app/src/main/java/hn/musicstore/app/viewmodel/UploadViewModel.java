@@ -22,7 +22,10 @@ public class UploadViewModel extends AndroidViewModel {
     public LiveData<Resource<List<Models.GrupoDto>>> grupos() { return repo.listarGrupos(); }
 
     public LiveData<Resource<Models.MultimediaDto>> subir(Uri uri, String fileName, String mime, long size,
-                                                           String titulo, String visibilidad, Integer grupoId) {
-        return repo.subir(getApplication(), uri, fileName, mime, size, titulo, visibilidad, grupoId);
+                                                            String titulo, String visibilidad, Integer grupoId,
+                                                            String genero, String etiquetas, Uri miniatura,
+                                                            Double latitud, Double longitud) {
+        return repo.subir(getApplication(), uri, fileName, mime, size, titulo, visibilidad, grupoId,
+                genero, etiquetas, miniatura, latitud, longitud);
     }
 }

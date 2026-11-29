@@ -37,7 +37,13 @@ public class MultimediaService
         string? titulo,
         string? visibilidad,
         int? grupoId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? genero = null,
+        string? etiquetas = null,
+        Stream? miniatura = null,
+        string? miniaturaFileName = null,
+        double? latitud = null,
+        double? longitud = null)
     {
         var extension = Path.GetExtension(originalFileName ?? string.Empty).ToLowerInvariant();
         var tipo = AudioExtensions.Contains(extension) ? "Audio"
@@ -69,6 +75,10 @@ public class MultimediaService
 
         var mime = string.IsNullOrWhiteSpace(contentType) ? GuessMime(extension) : contentType;
         var fileName = await _storage.SaveMediaAsync(content, originalFileName ?? string.Empty, cancellationToken);
+        string? thumbnailFileName = null;
+        if (miniatura is not null)
+            thumbnailFileName = await _storage.SaveThumbnailAsync(
+                miniatura, miniaturaFileName ?? "thumb.jpg", cancellationToken);
 
         var multimedia = new Multimedia
         {
@@ -79,7 +89,12 @@ public class MultimediaService
             GrupoId = grupoId,
             FileName = fileName,
             Mime = mime,
-            FechaSubida = DateTime.UtcNow
+            FechaSubida = DateTime.UtcNow,
+            Genero = Normalizar(genero, 60),
+            Etiquetas = Normalizar(etiquetas, 300),
+            ThumbnailFileName = thumbnailFileName,
+            Latitud = NormalizarCoordenada(latitud, 90),
+            Longitud = NormalizarCoordenada(longitud, 180)
         };
 
         _uow.Multimedia.Add(multimedia);
@@ -162,11 +177,27 @@ public class MultimediaService
             throw AppException.Forbidden("Solo el autor puede eliminar este contenido");
 
         var fileName = multimedia.FileName;
+        var thumbnail = multimedia.ThumbnailFileName;
         _uow.Multimedia.Remove(multimedia);
         await _uow.SaveChangesAsync(cancellationToken);
         _storage.Delete(fileName);
+        if (!string.IsNullOrWhiteSpace(thumbnail)) _storage.Delete(thumbnail);
 
         return new MessageResponse { Message = "Contenido eliminado" };
+    }
+
+    public async Task<string> GetThumbnailPathAsync(int multimediaId, int userId, CancellationToken cancellationToken)
+    {
+        var multimedia = await _uow.Multimedia.GetByIdNoTrackingAsync(multimediaId, cancellationToken)
+            ?? throw AppException.NotFound("Contenido no encontrado");
+        if (string.IsNullOrWhiteSpace(multimedia.ThumbnailFileName))
+            throw AppException.NotFound("Este contenido no tiene miniatura");
+
+        await EnsureAccessAsync(multimedia, userId, cancellationToken);
+        if (!_storage.Exists(multimedia.ThumbnailFileName))
+            throw AppException.NotFound("La miniatura ya no existe");
+
+        return _storage.GetPath(multimedia.ThumbnailFileName);
     }
 
     public async Task<(string Path, string Mime)> GetStreamAsync(int multimediaId, int userId, CancellationToken cancellationToken)
@@ -174,19 +205,33 @@ public class MultimediaService
         var multimedia = await _uow.Multimedia.GetByIdNoTrackingAsync(multimediaId, cancellationToken)
             ?? throw AppException.NotFound("Contenido no encontrado");
 
-        if (multimedia.AutorId != userId && !await _uow.Usuarios.IsAdminAsync(userId, cancellationToken))
-        {
-            if (multimedia.Visibilidad != "Grupo" || multimedia.GrupoId is null)
-                throw AppException.Forbidden("No tienes permiso para reproducir este contenido");
-
-            if (!await _uow.Grupos.IsMemberOrOwnerAsync(multimedia.GrupoId.Value, userId, cancellationToken))
-                throw AppException.Forbidden("No tienes permiso para reproducir este contenido");
-        }
-
+        await EnsureAccessAsync(multimedia, userId, cancellationToken);
         if (!_storage.Exists(multimedia.FileName))
             throw AppException.NotFound("El archivo ya no existe");
 
         return (_storage.GetPath(multimedia.FileName), multimedia.Mime);
+    }
+
+    private async Task EnsureAccessAsync(Multimedia multimedia, int userId, CancellationToken cancellationToken)
+    {
+        if (multimedia.AutorId == userId || await _uow.Usuarios.IsAdminAsync(userId, cancellationToken)) return;
+        if (multimedia.Visibilidad != "Grupo" || multimedia.GrupoId is null)
+            throw AppException.Forbidden("No tienes permiso para reproducir este contenido");
+        if (!await _uow.Grupos.IsMemberOrOwnerAsync(multimedia.GrupoId.Value, userId, cancellationToken))
+            throw AppException.Forbidden("No tienes permiso para reproducir este contenido");
+    }
+
+    private static string? Normalizar(string? valor, int max)
+    {
+        var texto = (valor ?? string.Empty).Trim();
+        if (texto.Length == 0) return null;
+        return texto.Length > max ? texto[..max] : texto;
+    }
+
+    private static double? NormalizarCoordenada(double? valor, int limite)
+    {
+        if (valor is null || double.IsNaN(valor.Value) || Math.Abs(valor.Value) > limite) return null;
+        return Math.Round(valor.Value, 3);
     }
 
     private static string GuessMime(string extension) => extension switch

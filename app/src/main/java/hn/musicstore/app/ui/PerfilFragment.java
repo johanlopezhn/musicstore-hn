@@ -1,5 +1,6 @@
 package hn.musicstore.app.ui;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,11 +12,14 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.signature.ObjectKey;
+
+import java.io.File;
 
 import hn.musicstore.app.BuildConfig;
 import hn.musicstore.app.R;
@@ -34,6 +38,12 @@ public class PerfilFragment extends Fragment {
     private final ActivityResultLauncher<String> pickPhoto = registerForActivityResult(
             new ActivityResultContracts.GetContent(), this::uploadPhoto);
 
+    private Uri cameraUri;
+    private final ActivityResultLauncher<Uri> takePhoto = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(), ok -> {
+                if (Boolean.TRUE.equals(ok)) uploadPhoto(cameraUri);
+            });
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
@@ -46,7 +56,14 @@ public class PerfilFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         vm = new ViewModelProvider(this).get(PerfilViewModel.class);
 
-        b.btnCambiarFoto.setOnClickListener(v -> pickPhoto.launch("image/*"));
+        b.btnCambiarFoto.setOnClickListener(v -> new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.change_photo)
+                .setItems(new CharSequence[]{getString(R.string.gallery), getString(R.string.camera)},
+                        (dialog, which) -> {
+                            if (which == 0) pickPhoto.launch("image/*");
+                            else abrirCamara();
+                        })
+                .show());
         b.btnGuardar.setOnClickListener(v -> save());
         b.btnLogout.setOnClickListener(v -> vm.logout(() -> {
             Intent i = new Intent(requireContext(), LoginActivity.class);
@@ -105,6 +122,14 @@ public class PerfilFragment extends Fragment {
             b.progress.setVisibility(View.GONE);
             Ui.toast(requireContext(), res.status == Resource.Status.SUCCESS ? "Perfil actualizado" : res.message);
         });
+    }
+
+    private void abrirCamara() {
+        File archivo = new File(requireContext().getCacheDir(),
+                "foto_perfil_" + System.currentTimeMillis() + ".jpg");
+        cameraUri = FileProvider.getUriForFile(requireContext(),
+                BuildConfig.APPLICATION_ID + ".fileprovider", archivo);
+        takePhoto.launch(cameraUri);
     }
 
     private void uploadPhoto(@Nullable Uri uri) {

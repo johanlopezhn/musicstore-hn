@@ -18,7 +18,11 @@ public class FeedService
         int page,
         int pageSize,
         int? grupoId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? genero = null,
+        string? etiqueta = null,
+        DateTime? desde = null,
+        DateTime? hasta = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 50);
@@ -27,8 +31,10 @@ public class FeedService
             && !await _uow.Grupos.IsMemberOrOwnerAsync(grupoId.Value, userId, cancellationToken))
             throw AppException.Forbidden("No perteneces a ese grupo");
 
-        var total = await _uow.Multimedia.CountForFeedAsync(userId, grupoId, cancellationToken);
-        var items = await _uow.Multimedia.ListForFeedAsync(userId, grupoId, page, pageSize, cancellationToken);
+        var total = await _uow.Multimedia.CountForFeedAsync(userId, grupoId, cancellationToken,
+            genero, etiqueta, desde, hasta);
+        var items = await _uow.Multimedia.ListForFeedAsync(userId, grupoId, page, pageSize, cancellationToken,
+            genero, etiqueta, desde, hasta);
 
         return new PagedResult<MultimediaDto>
         {

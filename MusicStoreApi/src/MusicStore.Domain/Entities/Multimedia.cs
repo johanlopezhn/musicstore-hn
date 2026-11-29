@@ -13,4 +13,9 @@ public class Multimedia
     public string FileName { get; set; } = string.Empty;
     public string Mime { get; set; } = "application/octet-stream";
     public DateTime FechaSubida { get; set; } = DateTime.UtcNow;
+    public string? Genero { get; set; }
+    public string? Etiquetas { get; set; }
+    public string? ThumbnailFileName { get; set; }
+    public double? Latitud { get; set; }
+    public double? Longitud { get; set; }
 }

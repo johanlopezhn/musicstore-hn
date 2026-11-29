@@ -82,11 +82,19 @@ public interface ApiService {
     Call<Models.MultimediaDto> subir(@Part MultipartBody.Part archivo,
                                      @Part("titulo") RequestBody titulo,
                                      @Part("visibilidad") RequestBody visibilidad,
-                                     @Part("grupoId") RequestBody grupoId);
+                                     @Part("grupoId") RequestBody grupoId,
+                                     @Part("genero") RequestBody genero,
+                                     @Part("etiquetas") RequestBody etiquetas,
+                                     @Part MultipartBody.Part miniatura,
+                                     @Part("latitud") RequestBody latitud,
+                                     @Part("longitud") RequestBody longitud);
 
     @DELETE("api/multimedia/{id}")
     Call<Models.MessageResponse> eliminarMultimedia(@Path("id") int id);
 
     @GET("api/feed")
-    Call<Models.PagedResult<Models.MultimediaDto>> feed(@Query("page") int page, @Query("pageSize") int pageSize);
+    Call<Models.PagedResult<Models.MultimediaDto>> feed(@Query("page") int page, @Query("pageSize") int pageSize,
+                                                        @Query("genero") String genero,
+                                                        @Query("etiqueta") String etiqueta,
+                                                        @Query("desde") String desde);
 }

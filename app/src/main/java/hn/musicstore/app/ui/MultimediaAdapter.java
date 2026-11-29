@@ -49,8 +49,32 @@ public class MultimediaAdapter extends RecyclerView.Adapter<MultimediaAdapter.VH
 
         b.tvTitulo.setText(item.titulo);
         String visibilidad = "Grupo".equals(item.visibilidad) ? "Grupo" : "Privado";
-        b.tvInfo.setText(item.autorNombre + " · " + Ui.date(item.fechaSubida) + " · " + visibilidad);
-        b.ivTipo.setImageResource("Video".equals(item.tipo) ? R.drawable.ic_play : R.drawable.ic_audio);
+        StringBuilder info = new StringBuilder(item.autorNombre)
+                .append(" · ").append(Ui.date(item.fechaSubida))
+                .append(" · ").append(visibilidad);
+        if (item.genero != null && !item.genero.isEmpty()) {
+            info.append(" · ").append(item.genero);
+        }
+        if (item.etiquetas != null && !item.etiquetas.isEmpty()) {
+            String primera = item.etiquetas.split(",")[0].trim();
+            if (!primera.isEmpty()) info.append(" · #").append(primera);
+        }
+        if (item.latitud != null && item.longitud != null) {
+            info.append(" · Ubicación");
+        }
+        b.tvInfo.setText(info.toString());
+
+        int icono = "Video".equals(item.tipo) ? R.drawable.ic_play : R.drawable.ic_audio;
+        b.ivTipo.setImageResource(icono);
+        if (item.tieneMiniatura) {
+            Glide.with(b.ivThumb)
+                    .load(BuildConfig.BASE_URL + "api/multimedia/" + item.id + "/miniatura")
+                    .placeholder(icono)
+                    .error(icono)
+                    .into(b.ivThumb);
+        } else {
+            b.ivThumb.setImageResource(icono);
+        }
 
         Glide.with(b.ivAutor)
                 .load(BuildConfig.BASE_URL + "api/perfil/" + item.autorId + "/foto")

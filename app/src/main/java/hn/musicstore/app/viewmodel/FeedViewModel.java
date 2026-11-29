@@ -27,6 +27,10 @@ public class FeedViewModel extends AndroidViewModel {
 
     private int page = 0;
     private boolean hasMore = true;
+    private String genero;
+    private String etiqueta;
+    private String desde;
+    private int requestId;
 
     public FeedViewModel(@NonNull Application app) {
         super(app);
@@ -43,8 +47,16 @@ public class FeedViewModel extends AndroidViewModel {
 
     public void loadMore() { loadNext(false); }
 
+    public void aplicarFiltros(String genero, String etiqueta, String desde) {
+        this.genero = genero;
+        this.etiqueta = etiqueta;
+        this.desde = desde;
+        refresh();
+    }
+
     private void loadNext(boolean reset) {
-        if (Boolean.TRUE.equals(loading.getValue())) return;
+        if (!reset && Boolean.TRUE.equals(loading.getValue())) return;
+        final int id = ++requestId;
         if (reset) {
             page = 0;
             hasMore = true;
@@ -53,12 +65,14 @@ public class FeedViewModel extends AndroidViewModel {
 
         loading.setValue(true);
         error.setValue(null);
-        final LiveData<Resource<Models.PagedResult<Models.MultimediaDto>>> source = repo.feed(page + 1, PAGE_SIZE);
+        final LiveData<Resource<Models.PagedResult<Models.MultimediaDto>>> source =
+                repo.feed(page + 1, PAGE_SIZE, genero, etiqueta, desde);
         source.observeForever(new Observer<Resource<Models.PagedResult<Models.MultimediaDto>>>() {
             @Override
             public void onChanged(Resource<Models.PagedResult<Models.MultimediaDto>> res) {
                 if (res.status == Resource.Status.LOADING) return;
                 source.removeObserver(this);
+                if (id != requestId) return;
                 loading.setValue(false);
 
                 if (res.status == Resource.Status.SUCCESS && res.data != null && res.data.items != null) {

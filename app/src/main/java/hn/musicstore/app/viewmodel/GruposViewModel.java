@@ -18,19 +18,22 @@ import hn.musicstore.app.util.Resource;
 public class GruposViewModel extends AndroidViewModel {
     private final MusicRepository repo = ServiceLocator.repository();
     private final MutableLiveData<Resource<List<Models.GrupoDto>>> grupos = new MutableLiveData<>(Resource.loading());
+    private int requestId;
 
     public GruposViewModel(@NonNull Application app) { super(app); }
 
     public LiveData<Resource<List<Models.GrupoDto>>> getGrupos() { return grupos; }
 
     public void refresh() {
+        final int id = ++requestId;
         grupos.setValue(Resource.loading());
         final LiveData<Resource<List<Models.GrupoDto>>> source = repo.listarGrupos();
         source.observeForever(new Observer<Resource<List<Models.GrupoDto>>>() {
             @Override
             public void onChanged(Resource<List<Models.GrupoDto>> res) {
+                if (res.status == Resource.Status.LOADING) return;
                 source.removeObserver(this);
-                grupos.setValue(res);
+                if (id == requestId) grupos.setValue(res);
             }
         });
     }
