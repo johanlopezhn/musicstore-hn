@@ -28,6 +28,7 @@ public class VerifyEmailActivity extends AppCompatActivity {
         String email = getIntent().getStringExtra(EXTRA_EMAIL);
         if (email != null) b.etEmail.setText(email);
 
+        b.btnBack.setOnClickListener(v -> finish());
         b.btnVerify.setOnClickListener(v -> verify());
         b.tvResend.setOnClickListener(v -> resend());
     }

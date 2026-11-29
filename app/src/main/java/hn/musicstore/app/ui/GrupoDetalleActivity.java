@@ -31,6 +31,8 @@ public class GrupoDetalleActivity extends AppCompatActivity {
         setContentView(b.getRoot());
         vm = new ViewModelProvider(this).get(GruposViewModel.class);
 
+        b.btnBack.setOnClickListener(v -> finish());
+
         grupoId = getIntent().getIntExtra(EXTRA_GRUPO_ID, -1);
         if (grupoId < 0) {
             finish();

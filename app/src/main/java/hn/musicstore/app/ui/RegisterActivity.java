@@ -24,6 +24,7 @@ public class RegisterActivity extends AppCompatActivity {
         setContentView(b.getRoot());
         vm = new ViewModelProvider(this).get(AuthViewModel.class);
 
+        b.btnBack.setOnClickListener(v -> finish());
         b.btnRegister.setOnClickListener(v -> register());
     }
 

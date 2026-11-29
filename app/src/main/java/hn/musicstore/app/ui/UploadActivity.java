@@ -92,6 +92,7 @@ public class UploadActivity extends AppCompatActivity {
         setContentView(b.getRoot());
         vm = new ViewModelProvider(this).get(UploadViewModel.class);
 
+        b.btnBack.setOnClickListener(v -> finish());
         b.btnElegir.setOnClickListener(v ->
                 pickFile.launch(new String[]{"audio/mpeg", "audio/mp3", "video/mp4"}));
         b.btnGrabar.setOnClickListener(v -> toggleRecording());

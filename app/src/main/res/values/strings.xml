@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Music Store HN</string>
     <string name="app_tagline">Tu música, tus grupos</string>
+    <string name="back">Volver</string>
     <string name="welcome_back">Bienvenido de nuevo</string>
     <string name="email">Correo electrónico</string>
     <string name="password">Contraseña</string>

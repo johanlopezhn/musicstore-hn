@@ -42,6 +42,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         b.tvTitulo.setText(getIntent().getStringExtra(EXTRA_TITULO));
         b.tvAutor.setText(getIntent().getStringExtra(EXTRA_AUTOR));
+        b.btnBack.setOnClickListener(v -> finish());
         b.btnStop.setOnClickListener(v -> detener());
     }
 

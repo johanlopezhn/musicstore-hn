@@ -22,6 +22,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
         setContentView(b.getRoot());
         vm = new ViewModelProvider(this).get(AuthViewModel.class);
 
+        b.btnBack.setOnClickListener(v -> finish());
         b.btnSendCode.setOnClickListener(v -> sendCode());
         b.btnReset.setOnClickListener(v -> reset());
     }

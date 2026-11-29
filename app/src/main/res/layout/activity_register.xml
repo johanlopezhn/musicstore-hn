@@ -44,6 +44,18 @@
                     android:text="@string/register"
                     android:textAppearance="@style/TextAppearance.MusicStore.Hero" />
             </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="start|top"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/back"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/white" />
         </FrameLayout>
 
         <com.google.android.material.card.MaterialCardView
