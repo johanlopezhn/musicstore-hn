@@ -6,6 +6,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.exifinterface.media.ExifInterface;
@@ -15,6 +17,7 @@ import androidx.lifecycle.MutableLiveData;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import hn.musicstore.app.util.ApiError;
@@ -32,7 +35,10 @@ import retrofit2.Response;
 /** Único punto de acceso a la API. Los ViewModels lo usan y las pantallas observan el resultado. */
 public class MusicRepository {
     private static final String NO_CONNECTION = "No se pudo conectar con el servidor. Revisa tu internet";
+    private static final String TIMEOUT = "La conexión tardó demasiado. Intenta de nuevo";
+    private static final long REQUEST_TIMEOUT_MS = 20_000;
 
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ApiService api;
     private final SessionManager session;
 
@@ -43,9 +49,29 @@ public class MusicRepository {
 
     // ---------- Utilidades ----------
     private <T> void enqueue(Call<T> call, MutableLiveData<Resource<T>> live, Consumer<T> onSuccess) {
+        enqueue(call, live, onSuccess, REQUEST_TIMEOUT_MS);
+    }
+
+    private <T> void enqueue(Call<T> call, MutableLiveData<Resource<T>> live, Consumer<T> onSuccess,
+                             long timeoutMs) {
+        AtomicBoolean done = new AtomicBoolean(false);
+        Runnable timeout = () -> {
+            if (done.compareAndSet(false, true)) {
+                call.cancel();
+                live.setValue(Resource.error(TIMEOUT, 0));
+            }
+        };
+        if (timeoutMs > 0) mainHandler.postDelayed(timeout, timeoutMs);
+
         call.enqueue(new Callback<T>() {
+            private boolean finish() {
+                mainHandler.removeCallbacks(timeout);
+                return done.compareAndSet(false, true);
+            }
+
             @Override
             public void onResponse(@NonNull Call<T> c, @NonNull Response<T> r) {
+                if (!finish()) return;
                 if (r.isSuccessful()) {
                     T body = r.body();
                     if (onSuccess != null && body != null) onSuccess.accept(body);
@@ -57,14 +83,23 @@ public class MusicRepository {
 
             @Override
             public void onFailure(@NonNull Call<T> c, @NonNull Throwable t) {
+                if (!finish()) return;
                 live.setValue(Resource.error(NO_CONNECTION, 0));
             }
         });
     }
 
     private <T> LiveData<Resource<T>> call(Call<T> call) {
+        return call(call, null);
+    }
+
+    private <T> LiveData<Resource<T>> call(Call<T> call, Consumer<T> onSuccess) {
+        return call(call, onSuccess, REQUEST_TIMEOUT_MS);
+    }
+
+    private <T> LiveData<Resource<T>> call(Call<T> call, Consumer<T> onSuccess, long timeoutMs) {
         MutableLiveData<Resource<T>> live = new MutableLiveData<>(Resource.loading());
-        enqueue(call, live, null);
+        enqueue(call, live, onSuccess, timeoutMs);
         return live;
     }
 
@@ -74,10 +109,10 @@ public class MusicRepository {
 
     // ---------- Auth ----------
     public LiveData<Resource<Models.AuthResponse>> login(String email, String password) {
-        MutableLiveData<Resource<Models.AuthResponse>> live = new MutableLiveData<>(Resource.loading());
-        PushTokenHelper.fetch(fcm ->
-                enqueue(api.login(new Models.LoginRequest(email, password, fcm)), live, session::saveAuth));
-        return live;
+        return call(api.login(new Models.LoginRequest(email, password, null)), auth -> {
+            session.saveAuth(auth);
+            PushTokenHelper.fetch(token -> updateFcmToken(token));
+        });
     }
 
     public LiveData<Resource<Models.MessageResponse>> register(String nombre, String email, String password) {
@@ -136,7 +171,7 @@ public class MusicRepository {
     }
 
     public LiveData<Resource<Models.UsuarioDto>> cambiarFoto(Context context, Uri uri) {
-        return call(api.cambiarFoto(compressedPhoto(context, uri)));
+        return call(api.cambiarFoto(compressedPhoto(context, uri)), null, 0);
     }
 
     private MultipartBody.Part compressedPhoto(Context context, Uri uri) {
@@ -252,7 +287,7 @@ public class MusicRepository {
                 etiquetas == null || etiquetas.isEmpty() ? null : text(etiquetas),
                 thumbPart,
                 latitud == null ? null : text(String.valueOf(latitud)),
-                longitud == null ? null : text(String.valueOf(longitud))));
+                longitud == null ? null : text(String.valueOf(longitud))), null, 0);
     }
 
     private static String emptyToNull(String value) {

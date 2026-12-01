@@ -24,9 +24,15 @@ public final class ServiceLocator {
         session = new SessionManager(appContext);
 
         // Cliente sin interceptores solo para renovar el token
+        OkHttpClient refreshClient = new OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .callTimeout(35, TimeUnit.SECONDS)
+                .build();
         Retrofit refreshRetrofit = new Retrofit.Builder()
                 .baseUrl(BuildConfig.BASE_URL)
-                .client(new OkHttpClient())
+                .client(refreshClient)
                 .addConverterFactory(GsonConverterFactory.create())
                 .build();
         ApiService refreshApi = refreshRetrofit.create(ApiService.class);

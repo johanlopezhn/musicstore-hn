@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^[a-z0-9-]{3,40}$')]
     [string]$AppName,
@@ -50,7 +50,7 @@ Write-Host "Suscripcion: $($account.name) [$($account.id)]"
 Write-Host "Usuario: $($account.user.name)"
 
 $runtimes = az webapp list-runtimes --os linux --only-show-errors -o tsv
-if (-not ($runtimes -match 'DOTNETCORE\|10\.0')) {
+if (-not ($runtimes -match 'DOTNETCORE[:|]10\.0')) {
     throw "El stack DOTNETCORE|10.0 no esta disponible en este entorno."
 }
 
@@ -124,7 +124,7 @@ if (Test-Path $zip) { Remove-Item $zip -Force }
 dotnet publish $project -c Release -o $publish --nologo -p:UseAppHost=false
 if ($LASTEXITCODE -ne 0) { throw "Fallo dotnet publish" }
 
-Compress-Archive -Path (Join-Path $publish "*") -DestinationPath $zip -Force
+tar -a -c -f $zip -C $publish .
 
 Write-Host "Desplegando ZIP..." -ForegroundColor Cyan
 az webapp deploy --name $AppName --resource-group $ResourceGroup --src-path $zip --type zip --clean true --only-show-errors -o none

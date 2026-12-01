@@ -65,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
 
         b.fabUpload.setOnClickListener(v -> uploadLauncher.launch(new Intent(this, UploadActivity.class)));
 
-        askNotificationPermission();
+        b.getRoot().post(this::askNotificationPermission);
         // Mantiene actualizado en la API el token de notificaciones de este dispositivo
         PushTokenHelper.fetch(token -> ServiceLocator.repository().updateFcmToken(token));
     }

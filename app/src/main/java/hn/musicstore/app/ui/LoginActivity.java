@@ -23,14 +23,15 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Si ya hay sesión guardada, se entra directo
+        b = ActivityLoginBinding.inflate(getLayoutInflater());
+        setContentView(b.getRoot());
+
+        // Si ya hay sesión guardada, se entra directo después de dibujar la pantalla
         if (ServiceLocator.session().isLoggedIn()) {
-            goMain();
+            b.getRoot().post(this::goMain);
             return;
         }
 
-        b = ActivityLoginBinding.inflate(getLayoutInflater());
-        setContentView(b.getRoot());
         vm = new ViewModelProvider(this).get(AuthViewModel.class);
 
         b.btnLogin.setOnClickListener(v -> login());
